@@ -15,7 +15,7 @@ local CONFIG_FOLDER = "SmileConfigs"
 -- GAME DETECTION
 -- ======================================================
 local IS_MM2 = (game.PlaceId == 142823291) or (game.Name == "Murder Mystery 2")
-local IS_RIVALS = (game.PlaceId == 11247156815) or (game.Name == "Rivals")
+local IS_RIVALS = (game.PlaceId == 11247156815) or (game.PlaceId == 17625359962) or (game.PlaceId == 117398147513099) or (game.Name == "Rivals") or (game.Name == "Matchmaking") or (game.Name == "[🏖️] RIVALS")
 
 -- ======================================================
 -- MM2 ROLE FUNCTIONS
