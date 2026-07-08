@@ -1,4 +1,4 @@
--- Functions частина (з інтегрованою MM2 логікою)
+-- Functions частина (з MM2 + Rivals інтеграцією)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -12,23 +12,104 @@ local HttpService = game:GetService("HttpService")
 local CONFIG_FOLDER = "SmileConfigs"
 
 -- ======================================================
--- DETECTION: MURDER MYSTERY 2
+-- GAME DETECTION
 -- ======================================================
 local IS_MM2 = (game.PlaceId == 142823291) or (game.Name == "Murder Mystery 2")
+local IS_RIVALS = (game.PlaceId == 11247156815) or (game.Name == "Rivals")
 
--- Функція визначення ролі гравця в MM2
+-- ======================================================
+-- MM2 ROLE FUNCTIONS
+-- ======================================================
 local function getMM2RoleColor(player)
     local char = player.Character
     local backpack = player:FindFirstChild("Backpack")
     
-    -- Перевіряємо чи є ніж (Murderer)
     if (backpack and backpack:FindFirstChild("Knife")) or (char and char:FindFirstChild("Knife")) then
-        return Color3.fromRGB(255, 0, 0) -- Червоний для вбивці
-    -- Перевіряємо чи є пістолет (Sheriff)
+        return Color3.fromRGB(255, 0, 0)
     elseif (backpack and backpack:FindFirstChild("Gun")) or (char and char:FindFirstChild("Gun")) then
-        return Color3.fromRGB(0, 0, 255) -- Синій для шерифа
+        return Color3.fromRGB(0, 0, 255)
     else
-        return Color3.fromRGB(0, 255, 0) -- Зелений для невинного
+        return Color3.fromRGB(0, 255, 0)
+    end
+end
+
+local function getMM2LocalRole()
+    local char = LocalPlayer.Character
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    
+    if (backpack and backpack:FindFirstChild("Knife")) or (char and char:FindFirstChild("Knife")) then
+        return "Murderer"
+    elseif (backpack and backpack:FindFirstChild("Gun")) or (char and char:FindFirstChild("Gun")) then
+        return "Sheriff"
+    else
+        return "Innocent"
+    end
+end
+
+local function isMM2Murderer(player)
+    local char = player.Character
+    local backpack = player:FindFirstChild("Backpack")
+    return (backpack and backpack:FindFirstChild("Knife")) or (char and char:FindFirstChild("Knife")) ~= nil
+end
+
+local function isMM2Sheriff(player)
+    local char = player.Character
+    local backpack = player:FindFirstChild("Backpack")
+    return (backpack and backpack:FindFirstChild("Gun")) or (char and char:FindFirstChild("Gun")) ~= nil
+end
+
+-- ======================================================
+-- RIVALS SILENT AIM HOOK
+-- ======================================================
+local rivalsHooked = false
+local rivalsOriginalRaycast = nil
+
+local function setupRivalsHook()
+    if not IS_RIVALS or rivalsHooked then return end
+    
+    local ok, mod = pcall(function()
+        return require(game:GetService("ReplicatedStorage").Modules.Utility)
+    end)
+    
+    if not ok or not mod or not mod.Raycast then return end
+    
+    rivalsOriginalRaycast = mod.Raycast
+    rivalsHooked = true
+    
+    mod.Raycast = function(...)
+        local args = {...}
+        if args[4] ~= 999 then return rivalsOriginalRaycast(...) end
+        if not silentAimEnabled then return rivalsOriginalRaycast(...) end
+        
+        local cx = Camera.ViewportSize.X / 2
+        local cy = Camera.ViewportSize.Y / 2
+        local winner, record = nil, math.huge
+        local pool = {}
+        
+        for _, v in workspace:GetChildren() do
+            if v:FindFirstChildOfClass("Humanoid") then pool[#pool+1] = v end
+            if v.Name == "HurtEffect" then
+                for _, c in v:GetChildren() do
+                    if c.ClassName ~= "Highlight" then pool[#pool+1] = c end
+                end
+            end
+        end
+        
+        for _, v in pool do
+            if v == LocalPlayer.Character then continue end
+            if not v:FindFirstChild("HumanoidRootPart") then continue end
+            if not v:FindFirstChild("Head") then continue end
+            local p, vis = Camera:WorldToViewportPoint(v.Head.Position)
+            if not vis then continue end
+            local d = ((Vector2.new(cx, cy)) - Vector2.new(p.X, p.Y)).Magnitude
+            if d < record then winner, record = v, d end
+        end
+        
+        if winner and winner:FindFirstChild("Head") then
+            args[3] = winner.Head.Position
+        end
+        
+        return rivalsOriginalRaycast(table.unpack(args))
     end
 end
 
@@ -229,9 +310,15 @@ local function showNotif(title, text, duration)
     })
 end
 
--- Сповіщення про MM2 при запуску
+-- Game detection notifications
 if IS_MM2 then
-    showNotif("🎯 Smile Mod Menu", "Гру знайдено: MM2. Скрипт підлаштовано під Murder Mystery 2!", 5)
+    showNotif("Smile Mod Menu", "Game detected: Murder Mystery 2. Script adapted for MM2!", 5)
+elseif IS_RIVALS then
+    showNotif("Smile Mod Menu", "Game detected: Rivals. Silent Aim hook ready!", 5)
+    task.spawn(function()
+        task.wait(2)
+        setupRivalsHook()
+    end)
 end
 
 -- ============ АНІМАЦІЯ ============
@@ -475,14 +562,14 @@ local function startPCTrigger()
                     local vector, onScreen = Camera:WorldToViewportPoint(part.Position)
                     if onScreen then
                         local dist = (Vector2.new(vector.X, vector.Y) - screenCenter).Magnitude
-            if dist < FieldOfView then
-                if silentAimEnabled then
-                    local camPos = Camera.CFrame.Position
-                    Camera.CFrame = CFrame.new(camPos, part.Position)
-                end
-                mouse1click()
-                task.wait(0.05)
-            end
+                        if dist < FieldOfView then
+                            if silentAimEnabled then
+                                local camPos = Camera.CFrame.Position
+                                Camera.CFrame = CFrame.new(camPos, part.Position)
+                            end
+                            mouse1click()
+                            task.wait(0.05)
+                        end
                     end
                 end
             end
@@ -507,18 +594,18 @@ local function startMobileTrigger()
                     local pos, onScreen = Camera:WorldToViewportPoint(head.Position)
                     if onScreen then
                         local dist = (Vector2.new(pos.X, pos.Y) - center).Magnitude
-            if dist < FieldOfView then
-                if silentAimEnabled then
-                    local camPos = Camera.CFrame.Position
-                    Camera.CFrame = CFrame.new(camPos, head.Position)
-                end
-                pcall(function()
-                    VIM:SendMouseButtonEvent(0,0,0,true,game,0)
-                    task.wait(0.05)
-                    VIM:SendMouseButtonEvent(0,0,0,false,game,0)
-                end)
-                task.wait(0.05)
-            end
+                        if dist < FieldOfView then
+                            if silentAimEnabled then
+                                local camPos = Camera.CFrame.Position
+                                Camera.CFrame = CFrame.new(camPos, head.Position)
+                            end
+                            pcall(function()
+                                VIM:SendMouseButtonEvent(0,0,0,true,game,0)
+                                task.wait(0.05)
+                                VIM:SendMouseButtonEvent(0,0,0,false,game,0)
+                            end)
+                            task.wait(0.05)
+                        end
                     end
                 end
             end
@@ -673,7 +760,7 @@ RunService.Heartbeat:Connect(function(dt)
     end
 end)
 
--- ============ AIM ============
+-- ============ AIM (з MM2 логікою) ============
 local function IsVisible(part)
     if not WallCheckEnabled then return true end
     local rayParams = RaycastParams.new()
@@ -686,11 +773,31 @@ end
 
 local function GetClosestPlayer()
     local closestPlayer, shortestDistance = nil, FieldOfView
+    
+    -- MM2: перевіряємо роль локального гравця
+    if IS_MM2 then
+        local myRole = getMM2LocalRole()
+        if myRole == "Innocent" then
+            return nil -- Невинний не може цілитися
+        end
+    end
+    
     for _, v in pairs(Players:GetPlayers()) do
         if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild(AimPart) then
             local skip = false
             if aimValCheckEnabled and not aimValCheckTargets[v.Name] then skip = true end
             if teamCheckEnabled and v.Team == LocalPlayer.Team then skip = true end
+            
+            -- MM2 логіка фільтрації цілей
+            if not skip and IS_MM2 then
+                local myRole = getMM2LocalRole()
+                if myRole == "Sheriff" then
+                    -- Шериф цілиться тільки на вбивцю (з ножем)
+                    if not isMM2Murderer(v) then skip = true end
+                end
+                -- Murderer цілиться на всіх (крім себе), фільтрація не потрібна
+            end
+            
             if not skip then
                 local part = v.Character[AimPart]
                 local vector, onScreen = Camera:WorldToViewportPoint(part.Position)
@@ -705,6 +812,11 @@ local function GetClosestPlayer()
 end
 
 RunService.RenderStepped:Connect(function()
+    -- Rivals: hook встановлюється через setupRivalsHook, тут нічого не робимо
+    if IS_RIVALS and not rivalsHooked then
+        setupRivalsHook()
+    end
+    
     if Holding and not silentAimEnabled then
         local target = GetClosestPlayer()
         if target and target.Character and target.Character:FindFirstChild(AimPart) then
@@ -732,6 +844,9 @@ local UserInputServiceForSilent = game:GetService("UserInputService")
 UserInputServiceForSilent.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
     if input.UserInputType == Enum.UserInputType.MouseButton1 and Holding and silentAimEnabled then
+        -- В Rivals silent aim працює через hook, тут нічого не робимо
+        if IS_RIVALS then return end
+        
         local target = GetClosestPlayer()
         if target and target.Character and target.Character:FindFirstChild(AimPart) then
             local originalCFrame = Camera.CFrame
@@ -892,20 +1007,26 @@ local function clearObjESP()
     charmsEspObjStorage = {}
 end
 
-for _, p in pairs(Players:GetPlayers()) do createESP(p) end
-Players.PlayerAdded:Connect(createESP)
+-- ======================================================
+-- AUTO-UPDATE: ESP + Charms для нових гравців
+-- ======================================================
+for _, p in pairs(Players:GetPlayers()) do 
+    createESP(p) 
+end
+
 Players.PlayerAdded:Connect(function(p)
-    if charmsEnabled then
-        p.CharacterAdded:Connect(function()
-            task.wait(0.5)
+    createESP(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if charmsEnabled then
             if charmsObjects[p] then charmsObjects[p]:Destroy(); charmsObjects[p] = nil end
             createCharms(p)
-        end)
-        createCharms(p)
-    end
+        end
+    end)
 end)
-Players.PlayerRemoving:Connect(removePlayerESP)
+
 Players.PlayerRemoving:Connect(function(p)
+    removePlayerESP(p)
     if charmsObjects[p] then charmsObjects[p]:Destroy(); charmsObjects[p] = nil end
 end)
 
@@ -926,7 +1047,6 @@ RunService.RenderStepped:Connect(function()
                         h = newH
                     end
                     
-                    -- Визначення кольору для MM2 або звичайного
                     local col
                     if IS_MM2 then
                         col = getMM2RoleColor(p)
@@ -1068,7 +1188,6 @@ RunService.RenderStepped:Connect(function()
                         local isEnemy = not espTeamCheckEnabled or (p.Team ~= LocalPlayer.Team)
                         local shouldShow = isEnemy and (not espValCheckEnabled or espValCheckTargets[p.Name] == true)
                         if shouldShow then
-                            -- Визначення кольору: MM2 ролі або звичайний ESP
                             local col
                             if IS_MM2 then
                                 col = getMM2RoleColor(p)
@@ -1081,7 +1200,6 @@ RunService.RenderStepped:Connect(function()
                             esp.Box.Position = Vector2.new(pos.X-width/2, pos.Y-height/1.5)
                             esp.Box.Visible = espShowBox
                             
-                            -- Додаємо роль до імені в MM2
                             local nameText = p.Name
                             if IS_MM2 then
                                 local role = "Innocent"
@@ -1152,13 +1270,13 @@ local function startFly()
                     if isS then moveVector = moveVector - cam.CFrame.LookVector end
                     if isA then moveVector = moveVector - cam.CFrame.RightVector end
                     if isD then moveVector = moveVector + cam.CFrame.RightVector end
-                       if isSpace then moveVector = moveVector + Vector3.new(0,1,0) end
-                      if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then 
-                          moveVector = moveVector + Vector3.new(0,-1,0) 
-                     end
-                 end
+                    if isSpace then moveVector = moveVector + Vector3.new(0,1,0) end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then 
+                        moveVector = moveVector + Vector3.new(0,-1,0) 
+                    end
+                end
                 bodyVelocity.Velocity = moveVector.Magnitude > 0 and moveVector.Unit * flySpeed or Vector3.new(0,0,0)
-             end
+            end
         end)
     end
 end
@@ -1700,44 +1818,44 @@ local function applyConfig(config)
         G.espTracerBtn.Text = espShowTracer and "Tracer: ON" or "Tracer: OFF"
         G.espTracerBtn.BackgroundColor3 = espShowTracer and Color3.fromRGB(0,180,0) or Color3.fromRGB(40,40,40)
     end
-        
+    
     if config.espShowBox ~= nil then
         espShowBox = config.espShowBox
         G.espBoxBtn.Text = espShowBox and "Box: ON" or "Box: OFF"
         G.espBoxBtn.BackgroundColor3 = espShowBox and Color3.fromRGB(0,180,0) or Color3.fromRGB(40,40,40)
     end
-        
+    
     if config.espShowName ~= nil then
         espShowName = config.espShowName
         G.espNameBtn.Text = espShowName and "Name: ON" or "Name: OFF"
         G.espNameBtn.BackgroundColor3 = espShowName and Color3.fromRGB(0,180,0) or Color3.fromRGB(40,40,40)
     end
-        
+    
     if config.espShowHealth ~= nil then
         espShowHealth = config.espShowHealth
         G.espHealthBtn.Text = espShowHealth and "Health: ON" or "Health: OFF"
         G.espHealthBtn.BackgroundColor3 = espShowHealth and Color3.fromRGB(0,180,0) or Color3.fromRGB(40,40,40)
     end
-        
+    
     if config.espShowDist ~= nil then
         espShowDist = config.espShowDist
         G.espDistBtn.Text = espShowDist and "Distance: ON" or "Distance: OFF"
         G.espDistBtn.BackgroundColor3 = espShowDist and Color3.fromRGB(0,180,0) or Color3.fromRGB(40,40,40)
     end
-        
+    
     if config.espValCheckEnabled ~= nil then
         espValCheckEnabled = config.espValCheckEnabled
         G.espValCheckBtn.Text = espValCheckEnabled and "ESP ValCheck: ON" or "ESP ValCheck: OFF"
         G.espValCheckBtn.BackgroundColor3 = espValCheckEnabled and Color3.fromRGB(0,180,0) or Color3.fromRGB(40,40,40)
     end
-        
+    
     if config.espValCheckTargets then espValCheckTargets = config.espValCheckTargets end
-        
+    
     if config.espVisColor then
         espVisColor = Color3.fromRGB(math.floor(config.espVisColor.r * 255), math.floor(config.espVisColor.g * 255), math.floor(config.espVisColor.b * 255))
         G.espVisColorBtn.BackgroundColor3 = espVisColor
     end
-        
+    
     if config.espUnvisColor then
         espUnvisColor = Color3.fromRGB(math.floor(config.espUnvisColor.r * 255), math.floor(config.espUnvisColor.g * 255), math.floor(config.espUnvisColor.b * 255))
         G.espUnvisColorBtn.BackgroundColor3 = espUnvisColor
@@ -1791,7 +1909,7 @@ local function applyConfig(config)
         if fovChangerConnection then fovChangerConnection:Disconnect(); fovChangerConnection = nil end
     end
 
-        if config.espTeamCheck ~= nil then
+    if config.espTeamCheck ~= nil then
         espTeamCheckEnabled = config.espTeamCheck
         if G.espTeamCheckBtn then
             G.espTeamCheckBtn.Text = espTeamCheckEnabled and "ESP Team Check: ON" or "ESP Team Check: OFF"
@@ -1807,7 +1925,7 @@ local function applyConfig(config)
         end
     end
 
-    showNotif("✅ Config", "Loaded: "..selectedConfig, 2)
+    showNotif("Config", "Loaded: "..selectedConfig, 2)
 end
 
 -- ============ CONFIG КНОПКИ ============
@@ -1837,7 +1955,7 @@ G.saveConfigButton.MouseButton1Click:Connect(function()
             saveConfigToFile(name, config)
             selectedConfig = name
             updateConfigList() 
-            showNotif("💾 Config", "Saved: "..name, 2)
+            showNotif("Config", "Saved: "..name, 2)
         end
     end
 end)
@@ -1861,7 +1979,7 @@ G.deleteConfigButton.MouseButton1Click:Connect(function()
             selectedConfig = nil
             G.configNameInput.Text = ""
             updateConfigList()
-            showNotif("🗑️ Config", "Deleted!", 2)
+            showNotif("Config", "Deleted!", 2)
         end
     end
 end)
