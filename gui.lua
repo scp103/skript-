@@ -3,11 +3,36 @@ local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
 local CoreGui = game:GetService("CoreGui")
-local screenGui = Instance.new("ScreenGui", CoreGui)
-screenGui.Name = "SmileModMenu"
+
+-- Анти-детект: ScreenGui створюється без батька і монтується у прихований контейнер
+local Security = nil
+if type(getgenv) == "function" then
+    local ok, e = pcall(getgenv)
+    if ok and type(e) == "table" then Security = e.SmileSecurity end
+end
+if not Security then
+    local ok, mod = pcall(function()
+        local src = game:HttpGet("https://raw.githubusercontent.com/scp103/skript-/main/security.lua")
+        return (loadstring or load)(src)()
+    end)
+    if ok and type(mod) == "table" then
+        Security = mod
+        if type(getgenv) == "function" then pcall(function() getgenv().SmileSecurity = mod end) end
+        pcall(mod.spoofFingerprint)
+        pcall(mod.antiCheat)
+    end
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = (Security and Security.randomName and Security.randomName()) or ("g" .. tostring(math.random(100000, 999999)))
 screenGui.ResetOnSpawn = false
 screenGui.DisplayOrder = 99999
 screenGui.IgnoreGuiInset = true
+if Security and Security.mountGui then
+    Security.mountGui(screenGui)
+else
+    screenGui.Parent = CoreGui
+end
 
 local frame = Instance.new("Frame", screenGui)
 frame.Size = UDim2.new(0, 180, 0, 230)

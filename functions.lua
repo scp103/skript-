@@ -154,51 +154,43 @@ local function loadAllConfigs()
     end
 end
 
--- ========== АНТИ-ДЕТЕКТ ==========
-local function genrandstr()
-    local length = math.random(12, 22)
-    local charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-    local result = ""
-    for i = 1, length do
-        local randIndex = math.random(1, #charset)
-        result = result .. charset:sub(randIndex, randIndex)
-    end
-    return result
+-- ========== АНТИ-ДЕТЕКТ (делегує в security.lua) ==========
+local Security = nil
+if type(getgenv) == "function" then
+    local ok, e = pcall(getgenv)
+    if ok and type(e) == "table" then Security = e.SmileSecurity end
 end
 
-local function encryptNames(parent)
-    for _, child in ipairs(parent:GetChildren()) do
-        if child:IsA("GuiObject") or child:IsA("UIBase") then
-            child.Name = genrandstr()
-            encryptNames(child)
-        end
+local function genrandstr()
+    if Security and Security.randomName then return Security.randomName() end
+    local out = {}
+    for i = 1, math.random(12, 22) do
+        out[i] = string.char(96 + math.random(1, 26))
     end
+    return table.concat(out)
+end
+
+local function hiddenParent(fallback)
+    if Security and Security.hiddenContainer then
+        local ok, p = pcall(Security.hiddenContainer)
+        if ok and typeof(p) == "Instance" then return p end
+    end
+    return fallback or game:GetService("CoreGui")
 end
 
 local function startSecurity()
-    if G.screenGui then G.screenGui.Name = genrandstr() end
-    
-    local frames = {
-        G.frame, 
-        G.teleportFrame, 
-        G.aimSettingsFrame, 
-        G.hitboxSettingsFrame, 
-        G.configFrame, 
-        G.minimizedCircle
-    }
-    
-    for _, frame in ipairs(frames) do
-        if frame then
-            frame.Name = genrandstr()
-            encryptNames(frame)
-        end
+    if Security and G.screenGui then
+        Security.mountGui(G.screenGui)
+        Security.scrub(G.screenGui)
+    elseif G.screenGui then
+        G.screenGui.Name = genrandstr()
     end
-
-    while task.wait(2) do
-        if G.screenGui and math.random(1, 100) > 85 then 
-            G.screenGui.Name = genrandstr() 
+    task.spawn(function()
+        if Security then
+            pcall(Security.antiCheat)
+            pcall(Security.spoofFingerprint)
         end
-    end
+    end)
 end
 
 task.spawn(startSecurity)
@@ -425,8 +417,10 @@ local function startChaos()
     saveLightingSettings()
     originalCameraMode = LocalPlayer.CameraMode
     LocalPlayer.CameraMode = Enum.CameraMode.Classic
-    chaosSound = Instance.new("Sound", workspace)
+    chaosSound = Instance.new("Sound")
+    chaosSound.Name = genrandstr()
     chaosSound.SoundId = "rbxassetid://1839246711"
+    chaosSound.Parent = game:GetService("SoundService")
     chaosSound.Volume = 0.5
     chaosSound.Looped = true
     chaosSound:Play()
@@ -901,7 +895,9 @@ local function createCharms(p)
     if p == LocalPlayer then return end
     if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
         local h = Instance.new("Highlight")
-        h.Parent = p.Character
+        h.Name = genrandstr()
+        h.Adornee = p.Character
+        h.Parent = hiddenParent(p.Character)
         h.FillColor = charmsVisColor
         h.FillTransparency = 0.5
         h.OutlineColor = charmsVisColor
@@ -909,6 +905,8 @@ local function createCharms(p)
         charmsObjects[p] = h
     end
 end
+
+local charmsObjLabels = {}
 
 local function scanEspObjects()
     table.clear(charmsEspObjTargets) 
@@ -918,7 +916,7 @@ local function scanEspObjects()
             if parentObj and parentObj:IsA("BasePart") then
                 if not table.find(charmsEspObjTargets, parentObj) then
                     if descendant:IsA("ProximityPrompt") and descendant.ObjectText ~= "" then
-                        parentObj.Name = descendant.ObjectText
+                        charmsObjLabels[parentObj] = descendant.ObjectText
                     end
                     table.insert(charmsEspObjTargets, parentObj)
                 end
@@ -994,7 +992,7 @@ local function createObjESP(obj)
     textLabel.Font = Enum.Font.SourceSansBold
     textLabel.TextSize = 14
     textLabel.TextStrokeTransparency = 0
-    textLabel.Text = obj.Name
+    textLabel.Text = charmsObjLabels[obj] or obj.Name
     
     charmsEspObjStorage[obj] = {Highlight = h, Billboard = bgui, Label = textLabel}
 end
@@ -1242,10 +1240,12 @@ local function startFly()
     if char and char:FindFirstChild("HumanoidRootPart") then
         local root = char.HumanoidRootPart
         bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.Name = genrandstr()
         bodyVelocity.MaxForce = Vector3.new(4000,4000,4000)
         bodyVelocity.Velocity = Vector3.new(0,0,0)
         bodyVelocity.Parent = root
         bodyAngularVelocity = Instance.new("BodyAngularVelocity")
+        bodyAngularVelocity.Name = genrandstr()
         bodyAngularVelocity.MaxTorque = Vector3.new(4000,4000,4000)
         bodyAngularVelocity.AngularVelocity = Vector3.new(0,0,0)
         bodyAngularVelocity.Parent = root
