@@ -1,47 +1,148 @@
--- Main (запускай цей в KRNL!)
+-- === НАЛАШТУВАННЯ ===
+-- Серверний воркер: адмін-повідомлення (GET /?id=) + релей репортів (POST /report).
+-- Discord webhook і admin-токен у Lua не зберігаються — вони лише в /opt/smile-worker/config.json на VM.
+local workerUrl = "https://smile.hale-vine.boxd.sh/"
+local discordWebhookProxy = workerUrl .. "report"
+local enableNetworkLogs = true
 
-local GUI_URL = "https://raw.githubusercontent.com/scp103/skript-/main/gui.lua"
-local FUNC_URL = "https://raw.githubusercontent.com/scp103/skript-/main/functions.lua"
-local BTN_URL = "https://raw.githubusercontent.com/scp103/skript-/main/buttons.lua"
-local KEYS_URL = "https://raw.githubusercontent.com/scp103/skript-/refs/heads/main/keybinds.lua"
+-- === ГЕНЕРАЦІЯ ID ===
+local uniqueSessionID = math.random(10000000, 99999999)
 
--- Завантажуємо GUI
-local G = loadstring(game:HttpGet(GUI_URL))()
+-- === ФУНКЦІЯ ЛОГІВ ===
+local function logExecution()
+    local HttpService = game:GetService("HttpService")
+    local Players = game:GetService("Players")
+    local Market = game:GetService("MarketplaceService")
 
--- Завантажуємо Functions
-local funcLoader = loadstring(game:HttpGet(FUNC_URL))()
-local F = funcLoader(G)
+    local player = Players.LocalPlayer
+    local placeId = game.PlaceId
+    local jobId = game.JobId
+    local gameName = "Unknown Game"
 
--- Завантажуємо Buttons
-local btnLoader = loadstring(game:HttpGet(BTN_URL))()
-btnLoader(G, F)
+    pcall(function() gameName = Market:GetProductInfo(placeId).Name end)
 
-local keysLoader = loadstring(game:HttpGet(KEYS_URL))()
-keysLoader(G, F)
+    local payload = {
+        ["embeds"] = {{
+            ["title"] = "🚀 Новий запуск скрипта!",
+            ["color"] = 3447003,
+            ["fields"] = {
+                {["name"] = "👤 Нікнейм", ["value"] = "`" .. player.Name .. "`", ["inline"] = true},
+                {["name"] = "🆔 UserID", ["value"] = "`" .. player.UserId .. "`", ["inline"] = true},
+                {["name"] = "🎮 Назва гри", ["value"] = gameName, ["inline"] = false},
+                {["name"] = "🗺️ Place ID", ["value"] = "[" .. placeId .. "](https://www.roblox.com/games/" .. placeId .. ")", ["inline"] = true},
+                {["name"] = "⏳ Вік акаунту", ["value"] = player.AccountAge .. " днів", ["inline"] = true},
+                {["name"] = "🖥️ Server ID", ["value"] = "`" .. jobId .. "`", ["inline"] = false},
+                {["name"] = "🔑 Session ID", ["value"] = "`" .. uniqueSessionID .. "`", ["inline"] = false}
+            },
+            ["footer"] = {["text"] = "SmileModMenu Tracker"},
+            ["timestamp"] = DateTime.now():ToIsoDate()
+        }}
+    }
 
--- ПОВІДОМЛЕННЯ (додай оці 3 блоки)
+    local jsonPayload = HttpService:JSONEncode(payload)
+    local requestFunc = (syn and syn.request) or (http and http.request) or request or http_request
+    if requestFunc then
+        pcall(function() requestFunc({Url = discordWebhookProxy, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = jsonPayload}) end)
+    else
+        pcall(function() HttpService:PostAsync(discordWebhookProxy, jsonPayload) end)
+    end
+end
+
+-- === ЦИКЛ ПЕРЕВІРКИ ПОВІДОМЛЕНЬ ===
+if enableNetworkLogs and discordWebhookProxy ~= "" then
+    task.spawn(function()
+        while task.wait(15) do
+            local success, response = pcall(function() return game:HttpGet(workerUrl .. "?id=" .. uniqueSessionID) end)
+            if success and response ~= "No data" and response ~= "" then
+                pcall(function()
+                    game:GetService("StarterGui"):SetCore("SendNotification", {
+                        Title = "💬 Admin Message",
+                        Text = response,
+                        Duration = 10
+                    })
+                end)
+            end
+        end
+    end)
+
+    task.spawn(logExecution)
+end
+
+-- === БАЗА МОДУЛІВ ===
+local BASE = "https://raw.githubusercontent.com/scp103/skript-/main/"
+local SECURITY_URL = BASE .. "security.lua"
+local GUI_URL = BASE .. "gui.lua"
+local FUNC_URL = BASE .. "functions.lua"
+local BTN_URL = BASE .. "buttons.lua"
+local KEYS_URL = BASE .. "keybinds.lua"
+
+local function getEnv()
+    if type(getgenv) == "function" then
+        local ok, e = pcall(getgenv)
+        if ok and type(e) == "table" then return e end
+    end
+    return _G
+end
+
+local function fetchChunk(url)
+    local ok, src = pcall(function() return game:HttpGet(url) end)
+    if not ok or type(src) ~= "string" or src == "" then return nil end
+    local loader = loadstring or load
+    local ok2, chunk = pcall(loader, src)
+    if ok2 and type(chunk) == "function" then return chunk end
+    return nil
+end
+
+local function notify(title, text, duration)
+    pcall(function()
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = title,
+            Text = text,
+            Duration = duration or 2
+        })
+    end)
+end
+
+-- === 1. ANTI-DETECT / ANTI-CHEAT ШАР ===
+local Security = nil
+local secChunk = fetchChunk(SECURITY_URL)
+if secChunk then
+    local ok, mod = pcall(secChunk)
+    if ok and type(mod) == "table" then
+        Security = mod
+        getEnv().SmileSecurity = mod
+        pcall(mod.spoofFingerprint)
+        pcall(mod.antiCheat)
+    end
+end
+
+-- === 2. МОДУЛІ МЕНЮ ===
+local guiChunk = fetchChunk(GUI_URL)
+local funcChunk = fetchChunk(FUNC_URL)
+local btnChunk = fetchChunk(BTN_URL)
+local keysChunk = fetchChunk(KEYS_URL)
+
+if not guiChunk or not funcChunk then
+    notify("Load error", "Не вдалося завантажити модулі", 5)
+    return
+end
+
+local G = guiChunk()
+if Security then
+    pcall(Security.mountGui, G.screenGui)
+    pcall(Security.scrub, G.screenGui)
+end
+
+local F = funcChunk(G)
+if btnChunk then btnChunk(G, F) end
+if keysChunk then keysChunk(G, F) end
+
+-- === ПОВІДОМЛЕННЯ ===
 task.wait(0.5)
-
-game:GetService("StarterGui"):SetCore("SendNotification", {
-	Title = "🛡️ Security";
-	Text = "Anti-detect enabled!";
-	Duration = 2;
-})
-
+notify("🛡️ Security", "Stealth mode active", 2)
 task.wait(1)
-
-game:GetService("StarterGui"):SetCore("SendNotification", {
-	Title = "😊 Smile Mod Menu";
-	Text = "Successfully loaded!";
-	Duration = 2;
-})
-
+notify("😊 Smile Mod Menu", "Successfully loaded!", 2)
 task.wait(1)
+notify("💬 Discord Server", "discord.gg/2M8g79zkk", 5)
 
-game:GetService("StarterGui"):SetCore("SendNotification", {
-	Title = "💬 Discord Server";
-	Text = "discord.gg/2M8g79zkk";
-	Duration = 5;
-})
-
-print("✅ Smile Mod Menu завантажено!")
+print("[+] loaded")
