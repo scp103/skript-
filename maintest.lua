@@ -8,6 +8,14 @@ local enableNetworkLogs = true
 -- === ГЕНЕРАЦІЯ ID ===
 local uniqueSessionID = math.random(10000000, 99999999)
 
+local function log(...)
+    local parts = {}
+    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
+    print("[SMILE] " .. table.concat(parts, " "))
+end
+
+log("loader start, session", uniqueSessionID)
+
 -- === ФУНКЦІЯ ЛОГІВ ===
 local function logExecution()
     local HttpService = game:GetService("HttpService")
@@ -84,13 +92,29 @@ local function getEnv()
     return _G
 end
 
-local function fetchChunk(url)
+local function fetchSource(url)
+    local name = tostring(url):match("[^/]+$") or tostring(url)
     local ok, src = pcall(function() return game:HttpGet(url) end)
-    if not ok or type(src) ~= "string" or src == "" then return nil end
+    if not ok then
+        log("fetch FAIL", name, tostring(src))
+        return nil
+    end
+    if type(src) ~= "string" or src == "" then
+        log("fetch EMPTY", name, type(src))
+        return nil
+    end
+    log("fetch ok", name, tostring(#src) .. " bytes")
+    return src
+end
+
+local function compile(name, src)
     local loader = loadstring or load
-    local ok2, chunk = pcall(loader, src)
-    if ok2 and type(chunk) == "function" then return chunk end
-    return nil
+    local ok, chunk = pcall(loader, src)
+    if not ok or type(chunk) ~= "function" then
+        log("compile FAIL", name, tostring(chunk))
+        return nil
+    end
+    return chunk
 end
 
 local function notify(title, text, duration)
@@ -105,52 +129,73 @@ end
 
 -- === 1. ANTI-DETECT / ANTI-CHEAT ШАР ===
 local Security = nil
-local secChunk = fetchChunk(SECURITY_URL)
-if secChunk then
-    local ok, mod = pcall(secChunk)
-    if ok and type(mod) == "table" then
-        Security = mod
-        getEnv().SmileSecurity = mod
-        pcall(mod.spoofFingerprint)
-        pcall(mod.antiCheat)
+local secSrc = fetchSource(SECURITY_URL)
+if secSrc then
+    local secChunk = compile("security.lua", secSrc)
+    if secChunk then
+        local ok, mod = pcall(secChunk)
+        if ok and type(mod) == "table" then
+            Security = mod
+            getEnv().SmileSecurity = mod
+            log("security module: ok")
+            local spOk, spRes = pcall(mod.spoofFingerprint)
+            log("spoofFingerprint:", spOk, spRes)
+            local acOk, acRes = pcall(mod.antiCheat)
+            log("antiCheat:", acOk, acRes)
+        else
+            log("security load FAIL", tostring(mod))
+        end
     end
 end
 
 -- === 2. МОДУЛІ МЕНЮ ===
-local guiChunk = fetchChunk(GUI_URL)
-local funcChunk = fetchChunk(FUNC_URL)
-local btnChunk = fetchChunk(BTN_URL)
-local keysChunk = fetchChunk(KEYS_URL)
+local guiSrc = fetchSource(GUI_URL)
+local funcSrc = fetchSource(FUNC_URL)
+local btnSrc = fetchSource(BTN_URL)
+local keysSrc = fetchSource(KEYS_URL)
+
+local guiChunk = guiSrc and compile("gui.lua", guiSrc)
+local funcChunk = funcSrc and compile("functions.lua", funcSrc)
+local btnChunk = btnSrc and compile("buttons.lua", btnSrc)
+local keysChunk = keysSrc and compile("keybinds.lua", keysSrc)
 
 if not guiChunk or not funcChunk then
+    log("ABORT: no gui/functions chunk")
     notify("Load error", "Не вдалося завантажити модулі", 5)
     return
 end
 
 local okG, G = pcall(guiChunk)
 if not okG or type(G) ~= "table" then
+    log("gui FAIL:", tostring(G))
     notify("GUI error", tostring(G):sub(1, 180), 12)
-    print("[!] gui: " .. tostring(G))
     return
 end
+log("gui: ok")
+
 if Security then
-    pcall(Security.mountGui, G.screenGui)
-    pcall(Security.scrub, G.screenGui)
+    local mOk, mErr = pcall(Security.mountGui, G.screenGui)
+    log("mountGui:", mOk, mErr)
+    local sOk, sErr = pcall(Security.scrub, G.screenGui)
+    log("scrub:", sOk, sErr)
 end
 
 local okF, F = pcall(funcChunk, G)
 if not okF then
+    log("functions FAIL:", tostring(F))
     notify("Functions error", tostring(F):sub(1, 180), 15)
-    print("[!] functions: " .. tostring(F))
     F = nil
+else
+    log("functions: ok")
 end
+
 if btnChunk and F then
     local okB, be = pcall(btnChunk, G, F)
-    if not okB then notify("Buttons error", tostring(be):sub(1, 180), 12); print("[!] buttons: " .. tostring(be)) end
+    if not okB then log("buttons FAIL:", tostring(be)); notify("Buttons error", tostring(be):sub(1, 180), 12) else log("buttons: ok") end
 end
 if keysChunk and F then
     local okK, ke = pcall(keysChunk, G, F)
-    if not okK then notify("Keybinds error", tostring(ke):sub(1, 180), 12); print("[!] keybinds: " .. tostring(ke)) end
+    if not okK then log("keybinds FAIL:", tostring(ke)); notify("Keybinds error", tostring(ke):sub(1, 180), 12) else log("keybinds: ok") end
 end
 
 -- === ПОВІДОМЛЕННЯ ===
@@ -161,4 +206,4 @@ notify("😊 Smile Mod Menu", "Successfully loaded!", 2)
 task.wait(1)
 notify("💬 Discord Server", "discord.gg/2M8g79zkk", 5)
 
-print("[+] loaded")
+log("done")
