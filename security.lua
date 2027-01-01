@@ -127,6 +127,7 @@ function Security.mountGui(gui)
     pcall(function() gui.DisplayOrder = math.random(2000, 99999) end)
 
     state.guiMounted = true
+    print("[SEC] mountGui parent=" .. tostring(state.hiddenParent))
     return gui
 end
 
@@ -149,6 +150,7 @@ function Security.scrub(root)
         count = count + 1
     end
     state.scrubbed = state.scrubbed + count
+    print("[SEC] scrub renamed " .. tostring(count))
     return count
 end
 
@@ -193,6 +195,7 @@ function Security.spoofFingerprint()
         end
     end
     state.fingerprintHooked = hooked
+    print("[SEC] spoofed fingerprints: " .. tostring(hooked))
     log("fingerprints spoofed: %d", hooked)
     return hooked
 end
@@ -276,6 +279,7 @@ function Security.antiCheat()
     end)
 
     state.namecallHooked = ok
+    print("[SEC] antiCheat hooked=" .. tostring(ok))
     log("namecall shield: %s", tostring(ok))
     return ok
 end

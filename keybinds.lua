@@ -154,6 +154,7 @@ end
 			F.showNotif("Infinite Jump", F.getInfiniteJump() and "✅ Enabled" or "❌ Disabled", 2)
 		end
 	end)
+	print("[KEY] init done")
 end
 
 return init

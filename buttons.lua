@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
 local function init(G, F)
+print("[BTN] init start")
 
 -- ============ ОСНОВНІ КНОПКИ ============
 G.teleportButton.MouseButton1Click:Connect(function()
@@ -544,6 +545,7 @@ G.triggerTeamCheckButton.MouseButton1Click:Connect(function()
     end
 end)
 
+print("[BTN] init done")
 end
 
 return init

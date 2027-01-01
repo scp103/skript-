@@ -5,8 +5,10 @@ local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
+print("[FUNC] chunk top ok")
 
 local function init(G, V)
+print("[FUNC] init start")
 
 local HttpService = game:GetService("HttpService")
 local CONFIG_FOLDER = "SmileConfigs"
@@ -285,6 +287,7 @@ circle.Thickness = 1
 circle.Radius = FieldOfView
 circle.Filled = false
 circle.Visible = true
+print("[FUNC] Drawing circle ok")
 
 -- ============ УТІЛІТИ ============
 local function canClick()
@@ -314,10 +317,25 @@ elseif IS_RIVALS then
 end
 
 -- ============ АНІМАЦІЯ ============
+print("[FUNC] connecting rainbow")
+local rainbowFrames = 0
+local rainbowErrShown = false
 RunService.RenderStepped:Connect(function(dt)
-    local hue = (tick() * 0.5) % 1
-    G.titleLabel.TextColor3 = Color3.fromHSV(hue, 1, 1)
+    local okR, errR = pcall(function()
+        local hue = (tick() * 0.5) % 1
+        G.titleLabel.TextColor3 = Color3.fromHSV(hue, 1, 1)
+    end)
+    if not okR then
+        if not rainbowErrShown then
+            rainbowErrShown = true
+            print("[FUNC] rainbow ERR:", tostring(errR))
+        end
+    else
+        rainbowFrames = rainbowFrames + 1
+        if rainbowFrames == 1 then print("[FUNC] rainbow frame ok") end
+    end
 end)
+print("[FUNC] rainbow connected")
 
 task.spawn(function()
     while true do
@@ -2147,6 +2165,7 @@ updateFOVSlider()
 updateAimFOVSlider()
 loadAllConfigs()
 updateConfigList()
+print("[FUNC] init done")
 
 return {
     canClick = canClick,

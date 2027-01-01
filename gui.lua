@@ -1,4 +1,5 @@
 -- GUI частина
+print("[GUI] start")
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
@@ -12,7 +13,7 @@ if type(getgenv) == "function" then
 end
 if not Security then
     local ok, mod = pcall(function()
-        local src = game:HttpGet("https://raw.githubusercontent.com/scp103/skript-/main/security.lua")
+        local src = game:HttpGet("https://raw.githubusercontent.com/scp103/skript-/main/security.lua?cb=" .. tostring(os.time()) .. tostring(math.random(1000, 9999)))
         return (loadstring or load)(src)()
     end)
     if ok and type(mod) == "table" then
@@ -20,8 +21,12 @@ if not Security then
         if type(getgenv) == "function" then pcall(function() getgenv().SmileSecurity = mod end) end
         pcall(mod.spoofFingerprint)
         pcall(mod.antiCheat)
+        print("[GUI] security bootstrap: ok")
+    else
+        print("[GUI] security bootstrap FAIL:", tostring(mod))
     end
 end
+print("[GUI] security module:", type(Security))
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = (Security and Security.randomName and Security.randomName()) or ("g" .. tostring(math.random(100000, 999999)))
@@ -1339,6 +1344,7 @@ deleteConfigButton.Text = "🗑️ Delete Selected"
 local deleteConfigButtonCorner = Instance.new("UICorner", deleteConfigButton)
 
 -- Повертаємо всі елементи
+print("[GUI] built ok, children:", #screenGui:GetChildren())
 return {
 	screenGui = screenGui,
 	frame = frame,
