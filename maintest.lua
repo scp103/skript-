@@ -127,15 +127,31 @@ if not guiChunk or not funcChunk then
     return
 end
 
-local G = guiChunk()
+local okG, G = pcall(guiChunk)
+if not okG or type(G) ~= "table" then
+    notify("GUI error", tostring(G):sub(1, 180), 12)
+    print("[!] gui: " .. tostring(G))
+    return
+end
 if Security then
     pcall(Security.mountGui, G.screenGui)
     pcall(Security.scrub, G.screenGui)
 end
 
-local F = funcChunk(G)
-if btnChunk then btnChunk(G, F) end
-if keysChunk then keysChunk(G, F) end
+local okF, F = pcall(funcChunk, G)
+if not okF then
+    notify("Functions error", tostring(F):sub(1, 180), 15)
+    print("[!] functions: " .. tostring(F))
+    F = nil
+end
+if btnChunk and F then
+    local okB, be = pcall(btnChunk, G, F)
+    if not okB then notify("Buttons error", tostring(be):sub(1, 180), 12); print("[!] buttons: " .. tostring(be)) end
+end
+if keysChunk and F then
+    local okK, ke = pcall(keysChunk, G, F)
+    if not okK then notify("Keybinds error", tostring(ke):sub(1, 180), 12); print("[!] keybinds: " .. tostring(ke)) end
+end
 
 -- === ПОВІДОМЛЕННЯ ===
 task.wait(0.5)
