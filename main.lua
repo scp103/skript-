@@ -180,22 +180,41 @@ if Security then
     log("scrub:", sOk, sErr)
 end
 
-local okF, F = pcall(funcChunk, G)
-if not okF then
-    log("functions FAIL:", tostring(F))
-    notify("Functions error", tostring(F):sub(1, 180), 15)
-    F = nil
-else
-    log("functions: ok")
+-- functions.lua повертає функцію init, її треба викликати з G
+local function loadInit(chunk, name)
+    local ok, initFn = pcall(chunk)
+    if ok and type(initFn) == "function" then return initFn end
+    log(name .. " chunk FAIL:", tostring(initFn))
+    notify(name .. " chunk error", tostring(initFn):sub(1, 180), 12)
+    return nil
+end
+
+local F = nil
+local funcInit = loadInit(funcChunk, "functions")
+if funcInit then
+    local okF, resF = pcall(funcInit, G)
+    if okF then
+        F = resF
+        log("functions: ok", type(resF))
+    else
+        log("functions FAIL:", tostring(resF))
+        notify("Functions error", tostring(resF):sub(1, 180), 15)
+    end
 end
 
 if btnChunk and F then
-    local okB, be = pcall(btnChunk, G, F)
-    if not okB then log("buttons FAIL:", tostring(be)); notify("Buttons error", tostring(be):sub(1, 180), 12) else log("buttons: ok") end
+    local btnInit = loadInit(btnChunk, "buttons")
+    if btnInit then
+        local okB, be = pcall(btnInit, G, F)
+        if okB then log("buttons: ok") else log("buttons FAIL:", tostring(be)); notify("Buttons error", tostring(be):sub(1, 180), 12) end
+    end
 end
 if keysChunk and F then
-    local okK, ke = pcall(keysChunk, G, F)
-    if not okK then log("keybinds FAIL:", tostring(ke)); notify("Keybinds error", tostring(ke):sub(1, 180), 12) else log("keybinds: ok") end
+    local keysInit = loadInit(keysChunk, "keybinds")
+    if keysInit then
+        local okK, ke = pcall(keysInit, G, F)
+        if okK then log("keybinds: ok") else log("keybinds FAIL:", tostring(ke)); notify("Keybinds error", tostring(ke):sub(1, 180), 12) end
+    end
 end
 
 -- === ПОВІДОМЛЕННЯ ===
