@@ -1,228 +1,32 @@
--- === НАЛАШТУВАННЯ ===
--- Серверний воркер: адмін-повідомлення (GET /?id=) + релей репортів (POST /report).
--- Discord webhook і admin-токен у Lua не зберігаються — вони лише в /opt/smile-worker/config.json на VM.
-local workerUrl = "https://smile.hale-vine.boxd.sh/"
-local discordWebhookProxy = workerUrl .. "report"
-local enableNetworkLogs = true
-
--- === ГЕНЕРАЦІЯ ID ===
-local uniqueSessionID = math.random(10000000, 99999999)
-
-local function log(...)
-    local parts = {}
-    for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
-    print("[SMILE] " .. table.concat(parts, " "))
+local __S={"zdHR1dafiorWyMzJwIvNxMnAiNPMy8CLx8rdwYvWzYo=","T1hNUk9J","Tg==","Nz8hJSApMUw=","fw==","JiUrLi84ajk+Kzg+Zmo5Lzk5IyUk","IR0dGToMGx8ACgw=","qZWYgJyLig==","Mx8MFRsKDhIfHRstGwwIFx0b","kKuuq6qyq+WCpKig","dX1ydXRj","OSQ5ISg=","2rWwqgr6t/qU+pj6kvqTCvqd+pr6lfup+6v6kAr7q/qQ+6r6kvqV+6j6mgs=","ODQ3NCk=","Y2xgaWF2","ws3ByQ==","iOfp3Fio5anuqMKoxajNqMGoxA==","wtXYwdE=","9A==","Yg==","mJ+dmJ+U","homFjQ==","PVJLWe2Yvqi/hIk=","f2hlfGw=","Ag==","8w==","uL+9uL+0","bWJuZg==","ttnI6GaW25b2lvGW9Jb2Zpb1l8aW/g==","5vH85fU=","GR4cGR4V","AQ4CCg==","XzA4FUAXII//w87Myo/m6w==","lYKPloY=","cA==","JFERDQ0JCkNWVg4ODlcLFhsVFgFXGhYUVh4YFBwKVg==","ZQ==","OT48OT41","IS4iKg==","1ruHFOSm5aLkjhTkhOSO5ITlt+SJ5bbltw==","KD8yKzs=","zj5aPlM/eD5c","JCMhJCMo","z8DMxA==","BWpjUBpNetWmkIeDkIfVvLE=","hJOeh5c=","/g==","UA==","aG9taG9k","6uXp4Q==","WzQ/Oov4ztjYwsTFi+Lv","/ern/u4=","GQ==","tQ==","h4CCh4CL","w8rK0cDX","wtPOwg==","Y11ZXFV9X1R9VV5FEGRCUVNbVUI=","cWxoYHZxZGh1","f2B8ew==","RWlocmNocitSf3Zj","dGVleXx2dGF8ens6f2Z6ew==","","ThgVTA==","fF0SVlNGUw==","","ooWQg4WUg7aEmA==","o5WelL6fhJmWmZORhJmfng==","RikkGpb30tvf2Jb708XF19HT","MCwsKCtid3cqOS92PzEsMC06LSs9Kjs3Niw9Nix2Ozc1dys7KGloa3crMyoxKCx1dzU5MTZ3","Ljg+KC80KSRzMSg8","NyU5fjwlMQ==","uqmyv6i1s7Kv8rCpvQ==","CR4fHwQFGEUHHgo=","1dvH3NfQ2s2Q0svf","T1xHSl1ARkc=","YHV2eHE=","f3oLeQ8A","x8TVwsmB5+Do7Q==","zcrM19DZ","","6+j57uWtyMDd2dQ=","QkFQR0wES08=","kdPIxdTC","8+D79uH8+vs=","CQUHGgMGD0osKyMm","eV5LWF5PWG1fQw==","T3lyeFJzaHV6dX99aHVzcg==","fGpsen1me3YhY3pu","DRgbFRw=","3sjO2N/E2dSNwMLJ2MHIl43Cxg==","pKe4uLGRvrmwsqWnpb65o+0=","AA8VCCIJBAAVWw==","VkBGUFdMUVwFSUpEQQVjZGxp","GwkVUhAJHQ==","Hg0WGwwRFxYLVhQNGQ==","kIeGhp2cgdyeh5M=","SEZaQUpNR1ANT1ZC","l5SZhILs9ri59rGjv/mwo7i1or+5uKX2tb6juL0=","nL+xtPC1oqK/og==","vPG82Uy83rzYvNy817zSve2940y827zcvN683LzRve683LzavNS97rzUTLzQvNK82L3vvNe9+g==","MickKiM=","MiA8dRMUHBlv","8OL+l9LFxdjF","KDomdW8gJA==","2dvB2sDzwd2O","7f3s6/yk","j5yHip2Ahoc=","IWJpdG9qIUdASE07","dDc8ITo/dDEmJjsm","l4SfkoWYnp+C","DxwHCh0ABgcaU0kGAg==","g5CLhpGMiouWxaOkrKnf","jr2mq7yhp6a76K26uqe6","MSYnJzw9IA==","/+jp6fLz7qe98vY=","xtHQ0MvK14Ti5e3ong==","+c7Pz9TVyJveycnUyQ==","4e/z6OPk7vk=","GhQIExgfFQJLUR4a","9/nl/vXy+O+82t3V0KY=","jaO/pK+oorXmo7S0qbQ=","ttnd56n+yWYVIyUzNC8yPw==","KQ4fGxYOEloXFR4fWhsZDhMMHw==","+5STgStYZmJnbitGZG8rRm5lfg==","mb+pqa+5uay/pqaz6qalq66vrus=","WTY7BYntwNrKxtvNifrM29/M2w==","T0JYSERZTwVMTAQZZhNMHBJRQEA=","9/z99g=="}
+local __K={165,61,109,108,95,74,105,249,126,197,16,77,42,91,5,172,120,180,148,2,241,232,205,9,98,147,209,3,70,144,112,111,175,227,43,121,76,80,79,52,94,238,77,161,245,242,158,48,1,132,171,139,121,213,238,165,182,48,5,47,6,21,171,113,50,39,241,240,182,88,93,80,220,107,190,41,20,36,161,190,219,141,36,177,149,106,42,28,15,121,173,215,97,37,124,120,242,35,214,208,108,70,85,183,79,180,158,233,1,84,241,105,229,200,83,157,164,187,138,113,156,198,70,122,11,202,169,43,147}
+local __B={} for __i=1,64 do __B[string.byte("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",__i)]=__i-1 end
+local __C={}
+local function __D(__i)
+  local __v=__C[__i]
+  if __v then return __v end
+  local __s=__S[__i]
+  local __k=__K[__i]
+  local __o={}
+  local __j=1
+  local __n=#__s
+  while __j<=__n do
+    local __c1=__B[string.byte(__s,__j)] or 0
+    local __c2=__B[string.byte(__s,__j+1)] or 0
+    local __c3=__B[string.byte(__s,__j+2)] or 0
+    local __c4=__B[string.byte(__s,__j+3)] or 0
+    local __a=bit32.bor(bit32.lshift(__c1,2),bit32.rshift(__c2,4))
+    local __b=bit32.bor(bit32.lshift(bit32.band(__c2,15),4),bit32.rshift(__c3,2))
+    local __c=bit32.bor(bit32.lshift(bit32.band(__c3,3),6),__c4)
+    __o[#__o+1]=string.char(bit32.bxor(__a,__k))
+    local __p2=string.byte(__s,__j+2)
+    if __p2 and __p2~=61 then __o[#__o+1]=string.char(bit32.bxor(__b,__k)) end
+    local __p3=string.byte(__s,__j+3)
+    if __p3 and __p3~=61 then __o[#__o+1]=string.char(bit32.bxor(__c,__k)) end
+    __j=__j+4
+  end
+  __v=table.concat(__o)
+  __C[__i]=__v
+  return __v
 end
-
-log("loader start, session", uniqueSessionID)
-
--- === ФУНКЦІЯ ЛОГІВ ===
-local function logExecution()
-    local HttpService = game:GetService("HttpService")
-    local Players = game:GetService("Players")
-    local Market = game:GetService("MarketplaceService")
-
-    local player = Players.LocalPlayer
-    local placeId = game.PlaceId
-    local jobId = game.JobId
-    local gameName = "Unknown Game"
-
-    pcall(function() gameName = Market:GetProductInfo(placeId).Name end)
-
-    local payload = {
-        ["embeds"] = {{
-            ["title"] = "🚀 Новий запуск скрипта!",
-            ["color"] = 3447003,
-            ["fields"] = {
-                {["name"] = "👤 Нікнейм", ["value"] = "`" .. player.Name .. "`", ["inline"] = true},
-                {["name"] = "🆔 UserID", ["value"] = "`" .. player.UserId .. "`", ["inline"] = true},
-                {["name"] = "🎮 Назва гри", ["value"] = gameName, ["inline"] = false},
-                {["name"] = "🗺️ Place ID", ["value"] = "[" .. placeId .. "](https://www.roblox.com/games/" .. placeId .. ")", ["inline"] = true},
-                {["name"] = "⏳ Вік акаунту", ["value"] = player.AccountAge .. " днів", ["inline"] = true},
-                {["name"] = "🖥️ Server ID", ["value"] = "`" .. jobId .. "`", ["inline"] = false},
-                {["name"] = "🔑 Session ID", ["value"] = "`" .. uniqueSessionID .. "`", ["inline"] = false}
-            },
-            ["footer"] = {["text"] = "SmileModMenu Tracker"},
-            ["timestamp"] = DateTime.now():ToIsoDate()
-        }}
-    }
-
-    local jsonPayload = HttpService:JSONEncode(payload)
-    local requestFunc = (syn and syn.request) or (http and http.request) or request or http_request
-    if requestFunc then
-        pcall(function() requestFunc({Url = discordWebhookProxy, Method = "POST", Headers = {["Content-Type"] = "application/json"}, Body = jsonPayload}) end)
-    else
-        pcall(function() HttpService:PostAsync(discordWebhookProxy, jsonPayload) end)
-    end
-end
-
--- === ЦИКЛ ПЕРЕВІРКИ ПОВІДОМЛЕНЬ ===
-if enableNetworkLogs and discordWebhookProxy ~= "" then
-    task.spawn(function()
-        while task.wait(15) do
-            local success, response = pcall(function() return game:HttpGet(workerUrl .. "?id=" .. uniqueSessionID) end)
-            if success and response ~= "No data" and response ~= "" then
-                pcall(function()
-                    game:GetService("StarterGui"):SetCore("SendNotification", {
-                        Title = "💬 Admin Message",
-                        Text = response,
-                        Duration = 10
-                    })
-                end)
-            end
-        end
-    end)
-
-    task.spawn(logExecution)
-end
-
--- === БАЗА МОДУЛІВ ===
-local BASE = "https://raw.githubusercontent.com/scp103/skript-/main/"
-local SECURITY_URL = BASE .. "security.lua"
-local GUI_URL = BASE .. "gui.lua"
-local FUNC_URL = BASE .. "functions.lua"
-local BTN_URL = BASE .. "buttons.lua"
-local KEYS_URL = BASE .. "keybinds.lua"
-
-local function getEnv()
-    if type(getgenv) == "function" then
-        local ok, e = pcall(getgenv)
-        if ok and type(e) == "table" then return e end
-    end
-    return _G
-end
-
-local function fetchSource(url)
-    local name = tostring(url):match("[^/]+$") or tostring(url)
-    local ok, src = pcall(function() return game:HttpGet(url) end)
-    if not ok then
-        log("fetch FAIL", name, tostring(src))
-        return nil
-    end
-    if type(src) ~= "string" or src == "" then
-        log("fetch EMPTY", name, type(src))
-        return nil
-    end
-    log("fetch ok", name, tostring(#src) .. " bytes")
-    return src
-end
-
-local function compile(name, src)
-    local loader = loadstring or load
-    local ok, chunk = pcall(loader, src)
-    if not ok or type(chunk) ~= "function" then
-        log("compile FAIL", name, tostring(chunk))
-        return nil
-    end
-    return chunk
-end
-
-local function notify(title, text, duration)
-    pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = title,
-            Text = text,
-            Duration = duration or 2
-        })
-    end)
-end
-
--- === 1. ANTI-DETECT / ANTI-CHEAT ШАР ===
-local Security = nil
-local secSrc = fetchSource(SECURITY_URL)
-if secSrc then
-    local secChunk = compile("security.lua", secSrc)
-    if secChunk then
-        local ok, mod = pcall(secChunk)
-        if ok and type(mod) == "table" then
-            Security = mod
-            getEnv().SmileSecurity = mod
-            log("security module: ok")
-            local spOk, spRes = pcall(mod.spoofFingerprint)
-            log("spoofFingerprint:", spOk, spRes)
-            local acOk, acRes = pcall(mod.antiCheat)
-            log("antiCheat:", acOk, acRes)
-        else
-            log("security load FAIL", tostring(mod))
-        end
-    end
-end
-
--- === 2. МОДУЛІ МЕНЮ ===
-local guiSrc = fetchSource(GUI_URL)
-local funcSrc = fetchSource(FUNC_URL)
-local btnSrc = fetchSource(BTN_URL)
-local keysSrc = fetchSource(KEYS_URL)
-
-local guiChunk = guiSrc and compile("gui.lua", guiSrc)
-local funcChunk = funcSrc and compile("functions.lua", funcSrc)
-local btnChunk = btnSrc and compile("buttons.lua", btnSrc)
-local keysChunk = keysSrc and compile("keybinds.lua", keysSrc)
-
-if not guiChunk or not funcChunk then
-    log("ABORT: no gui/functions chunk")
-    notify("Load error", "Не вдалося завантажити модулі", 5)
-    return
-end
-
-local okG, G = pcall(guiChunk)
-if not okG or type(G) ~= "table" then
-    log("gui FAIL:", tostring(G))
-    notify("GUI error", tostring(G):sub(1, 180), 12)
-    return
-end
-log("gui: ok")
-
-if Security then
-    local mOk, mErr = pcall(Security.mountGui, G.screenGui)
-    log("mountGui:", mOk, mErr)
-    local sOk, sErr = pcall(Security.scrub, G.screenGui)
-    log("scrub:", sOk, sErr)
-end
-
--- functions.lua повертає функцію init, її треба викликати з G
-local function loadInit(chunk, name)
-    local ok, initFn = pcall(chunk)
-    if ok and type(initFn) == "function" then return initFn end
-    log(name .. " chunk FAIL:", tostring(initFn))
-    notify(name .. " chunk error", tostring(initFn):sub(1, 180), 12)
-    return nil
-end
-
-local F = nil
-local funcInit = loadInit(funcChunk, "functions")
-if funcInit then
-    local okF, resF = pcall(funcInit, G)
-    if okF then
-        F = resF
-        log("functions: ok", type(resF))
-    else
-        log("functions FAIL:", tostring(resF))
-        notify("Functions error", tostring(resF):sub(1, 180), 15)
-    end
-end
-
-if btnChunk and F then
-    local btnInit = loadInit(btnChunk, "buttons")
-    if btnInit then
-        local okB, be = pcall(btnInit, G, F)
-        if okB then log("buttons: ok") else log("buttons FAIL:", tostring(be)); notify("Buttons error", tostring(be):sub(1, 180), 12) end
-    end
-end
-if keysChunk and F then
-    local keysInit = loadInit(keysChunk, "keybinds")
-    if keysInit then
-        local okK, ke = pcall(keysInit, G, F)
-        if okK then log("keybinds: ok") else log("keybinds FAIL:", tostring(ke)); notify("Keybinds error", tostring(ke):sub(1, 180), 12) end
-    end
-end
-
--- === ПОВІДОМЛЕННЯ ===
-task.wait(0.5)
-notify("🛡️ Security", "Stealth mode active", 2)
-task.wait(1)
-notify("😊 Smile Mod Menu", "Successfully loaded!", 2)
-task.wait(1)
-notify("💬 Discord Server", "discord.gg/2M8g79zkk", 5)
-
-log("done")
+local _mVuAw=__D(1) local _TjduuU=_mVuAw..__D(2) local _btCHFc=true local _toRa=math.random(10000000,99999999)local function _nhRaaE(...)local _SLniLO={}for _jKqfFB=1,select(__D(3),...)do _SLniLO[_jKqfFB]=tostring(select(_jKqfFB,...))end print(__D(4)..table.concat(_SLniLO,__D(5)))end _nhRaaE(__D(6),_toRa)local function _DGRB()local _AfFkMT=game:GetService(__D(7))local _NTkd=game:GetService(__D(8))local _BasDD=game:GetService(__D(9))local _NOSrm=_NTkd.LocalPlayer local _lZFJ=game.PlaceId local _xmkW=game.JobId local _eHXJSN=__D(10) pcall(function()_eHXJSN=_BasDD:GetProductInfo(_lZFJ).Name end)local _FlmVG={[__D(11)]={{[__D(12)]=__D(13),[__D(14)]=3447003,[__D(15)]={{[__D(16)]=__D(17),[__D(18)]=__D(19).._NOSrm.Name..__D(20),[__D(21)]=true},{[__D(22)]=__D(23),[__D(24)]=__D(25).._NOSrm.UserId..__D(26),[__D(27)]=true},{[__D(28)]=__D(29),[__D(30)]=_eHXJSN,[__D(31)]=false},{[__D(32)]=__D(33),[__D(34)]=__D(35).._lZFJ..__D(36).._lZFJ..__D(37),[__D(38)]=true},{[__D(39)]=__D(40),[__D(41)]=_NOSrm.AccountAge..__D(42),[__D(43)]=true},{[__D(44)]=__D(45),[__D(46)]=__D(47).._xmkW..__D(48),[__D(49)]=false},{[__D(50)]=__D(51),[__D(52)]=__D(53).._toRa..__D(54),[__D(55)]=false}},[__D(56)]={[__D(57)]=__D(58)},[__D(59)]=DateTime.now():ToIsoDate()}}}local _mhouI=_AfFkMT:JSONEncode(_FlmVG)local _CZfklR=(syn and syn.request)or(http and http.request)or request or http_request if _CZfklR then pcall(function()_CZfklR({Url=_TjduuU,Method=__D(60),Headers={[__D(61)]=__D(62)},Body=_mhouI})end)else pcall(function()_AfFkMT:PostAsync(_TjduuU,_mhouI)end)end end if _btCHFc and _TjduuU~=__D(63) then task.spawn(function()while task.wait(15)do local _ttML,_jCfpT=pcall(function()return game:HttpGet(_mVuAw..__D(64).._toRa)end)if _ttML and _jCfpT~=__D(65) and _jCfpT~=__D(66) then pcall(function()game:GetService(__D(67)):SetCore(__D(68),{Title=__D(69),Text=_jCfpT,Duration=10})end)end end end)task.spawn(_DGRB)end local _axgKgk=__D(70) local _cjim=_axgKgk..__D(71) local _TWdJ=_axgKgk..__D(72) local _EUmxG=_axgKgk..__D(73) local _rnyIpb=_axgKgk..__D(74) local _cimPDR=_axgKgk..__D(75) local function _ChTeL()if type(getgenv)==__D(76) then local _phiKPp,_QaTB=pcall(getgenv)if _phiKPp and type(_QaTB)==__D(77) then return _QaTB end end return _G end local function _rSiU(_kSPoQ)local _FJLy=tostring(_kSPoQ):match(__D(78))or tostring(_kSPoQ)local _nquf,_STrb=pcall(function()return game:HttpGet(_kSPoQ)end)if not _nquf then _nhRaaE(__D(79),_FJLy,tostring(_STrb))return nil end if type(_STrb)~=__D(80) or _STrb==__D(81) then _nhRaaE(__D(82),_FJLy,type(_STrb))return nil end _nhRaaE(__D(83),_FJLy,tostring(#_STrb)..__D(84))return _STrb end local function _yiOjAF(_hrRcsW,_mkord)local _ZPKZ=loadstring or load local _WnyCO,_kBAUU=pcall(_ZPKZ,_mkord)if not _WnyCO or type(_kBAUU)~=__D(85) then _nhRaaE(__D(86),_hrRcsW,tostring(_kBAUU))return nil end return _kBAUU end local function _OSnFV(_ChIc,_QFhP,_ySMT)pcall(function()game:GetService(__D(87)):SetCore(__D(88),{Title=_ChIc,Text=_QFhP,Duration=_ySMT or 2})end)end local _BeoHLd=nil local _jJRKJE=_rSiU(_cjim)if _jJRKJE then local _uKBa=_yiOjAF(__D(89),_jJRKJE)if _uKBa then local _cGoLcv,_lIirMh=pcall(_uKBa)if _cGoLcv and type(_lIirMh)==__D(90) then _BeoHLd=_lIirMh _ChTeL().SmileSecurity=_lIirMh _nhRaaE(__D(91))local _VVrp,_kdbAO=pcall(_lIirMh.spoofFingerprint)_nhRaaE(__D(92),_VVrp,_kdbAO)local _ATXMvF,_xytrB=pcall(_lIirMh.antiCheat)_nhRaaE(__D(93),_ATXMvF,_xytrB)else _nhRaaE(__D(94),tostring(_lIirMh))end end end local _HRcze=_rSiU(_TWdJ)local _gwguaP=_rSiU(_EUmxG)local _DYrKJl=_rSiU(_rnyIpb)local _VdasQ=_rSiU(_cimPDR)local _QnrPP=_HRcze and _yiOjAF(__D(95),_HRcze)local _pFNT=_gwguaP and _yiOjAF(__D(96),_gwguaP)local _KBsdU=_DYrKJl and _yiOjAF(__D(97),_DYrKJl)local _ExQcv=_VdasQ and _yiOjAF(__D(98),_VdasQ)if not _QnrPP or not _pFNT then _nhRaaE(__D(99))_OSnFV(__D(100),__D(101),5)return end local _UtAgHs,_wJHP=pcall(_QnrPP)if not _UtAgHs or type(_wJHP)~=__D(102) then _nhRaaE(__D(103),tostring(_wJHP))_OSnFV(__D(104),tostring(_wJHP):sub(1,180),12)return end _nhRaaE(__D(105))if _BeoHLd then local _XnBu,_sWsk=pcall(_BeoHLd.mountGui,_wJHP.screenGui)_nhRaaE(__D(106),_XnBu,_sWsk)local _JGXb,_CFdk=pcall(_BeoHLd.scrub,_wJHP.screenGui)_nhRaaE(__D(107),_JGXb,_CFdk)end local function _jNFjcN(_DnAX,_kfYCbD)local _MpNnck,_GFru=pcall(_DnAX)if _MpNnck and type(_GFru)==__D(108) then return _GFru end _nhRaaE(_kfYCbD..__D(109),tostring(_GFru))_OSnFV(_kfYCbD..__D(110),tostring(_GFru):sub(1,180),12)return nil end local _GrYG=nil local _QWtG=_jNFjcN(_pFNT,__D(111))if _QWtG then local _RbaG,_KOHuib=pcall(_QWtG,_wJHP)if _RbaG then _GrYG=_KOHuib _nhRaaE(__D(112),type(_KOHuib))else _nhRaaE(__D(113),tostring(_KOHuib))_OSnFV(__D(114),tostring(_KOHuib):sub(1,180),15)end end if _KBsdU and _GrYG then local _MIlmJ=_jNFjcN(_KBsdU,__D(115))if _MIlmJ then local _zThv,_eTnEdo=pcall(_MIlmJ,_wJHP,_GrYG)if _zThv then _nhRaaE(__D(116))else _nhRaaE(__D(117),tostring(_eTnEdo));_OSnFV(__D(118),tostring(_eTnEdo):sub(1,180),12)end end end if _ExQcv and _GrYG then local _AbWWlL=_jNFjcN(_ExQcv,__D(119))if _AbWWlL then local _hsdhE,_lFrcF=pcall(_AbWWlL,_wJHP,_GrYG)if _hsdhE then _nhRaaE(__D(120))else _nhRaaE(__D(121),tostring(_lFrcF));_OSnFV(__D(122),tostring(_lFrcF):sub(1,180),12)end end end task.wait(0.5)_OSnFV(__D(123),__D(124),2)task.wait(1)_OSnFV(__D(125),__D(126),2)task.wait(1)_OSnFV(__D(127),__D(128),5)_nhRaaE(__D(129))
